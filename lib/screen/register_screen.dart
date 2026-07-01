@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:mad/screen/login_screen.dart';
 import 'package:mad/screen/main_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mad/widgets/app_logo.dart' as appLogo;
-class RegisterScreen extends StatefulWidget {
+import 'package:mad/services/auth_api_service.dart';
+import 'package:mad/widgets/app_logo.dart' as app_logo;
 
+class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
   @override
@@ -12,203 +13,275 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  final _keyForm = GlobalKey<FormState>();
+  final _authApiService = AuthApiService();
+  final fullNameController = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
 
-    bool _obscureText = true;
-    bool _isEmailValid = false;
+  bool _obscureText = true;
+  bool _isEmailValid = false;
+  bool _isLoading = false;
 
-    final fullNameController = TextEditingController();
-    final emailController = TextEditingController();
-    final passwordController = TextEditingController();
+  void _onEmailChangeHandler(String email) {
+    setState(() {
+      _isEmailValid = email.trim().contains('@') && email.trim().contains('.');
+    });
+  }
 
-    void _onEmailChangeHandler(String email){
-      if(email.isNotEmpty && email.contains("@")){
-        setState(() {
-          _isEmailValid = true;
-        });
-      }else{
-        setState(() {
-          _isEmailValid = false;
-        });
-      }
+  Future<void> _onRegisterSubmitHandler() async {
+    if (!_keyForm.currentState!.validate() || _isLoading) {
+      return;
     }
 
-    final _keyForm = GlobalKey<FormState>();
+    setState(() {
+      _isLoading = true;
+    });
 
-    Future<void> _onRegisterSubmitHandler() async{
-      print("Full Name ${fullNameController.text}");
-      print("Email  : ${emailController.text}");
-      print("Password : ${passwordController.text}");
+    final fullName = fullNameController.text.trim();
+    final email = emailController.text.trim().toLowerCase();
+    final password = passwordController.text.trim();
 
-      if(_keyForm.currentState!.validate()){
-        String fullName = fullNameController.text;
-        String user = emailController.text;
-        String pass = passwordController.text;
-        // Can submit to Backend API.
-        final pref = await SharedPreferences.getInstance();
-        await pref.setString("fullName", fullName);
-        await pref.setString("username", user);
-        await pref.setString("password", pass);
-        print("Register success...");
-        // final route = MaterialPageRoute(builder: (BuildContext context) => MainScreen());
-        // Navigator.pushReplacement(context, route);
-      }
-    }
-
-    @override
-    Widget build(BuildContext context) {
-
-      final customLogo = SizedBox(
-        height: MediaQuery.of(context).size.height * 0.2,
-        child: appLogo.logo,
+    try {
+      final user = await _authApiService.registerWithEmailPassword(
+        fullName: fullName,
+        email: email,
+        password: password,
       );
+      await _authApiService.saveSession(user);
 
-
-      final fullNameTextField = Padding(
-          padding: EdgeInsets.all(8),
-          child: TextFormField(
-            controller: fullNameController,
-            decoration: InputDecoration(
-                prefixIcon: Icon(Icons.account_circle),
-                suffixIcon: Icon(Icons.check_circle, color: Colors.green,),
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30)
-                ),
-                hintText: "Full Name"
-            ),
-          )
-      );
-
-
-      final usernameTextField = Padding(
-          padding: EdgeInsets.all(8),
-          child: TextFormField(
-            controller: emailController,
-            onChanged: _onEmailChangeHandler,
-            decoration: InputDecoration(
-                prefixIcon: Icon(Icons.mail),
-                suffixIcon: _isEmailValid ?  Icon(Icons.check_circle, color: Colors.green,) :  Icon(Icons.check_circle),
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30)
-                ),
-                hintText: "Email"
-            ),
-            validator: (v){
-              if(v!.isEmpty){
-                return "Email could not be blank.";
-              }
-              return null;
-            },
-          )
-      );
-
-      final passwordTextField = Padding(
-          padding: EdgeInsets.all(8),
-          child: TextFormField(
-            controller: passwordController,
-            obscureText: _obscureText,
-            decoration: InputDecoration(
-              prefixIcon: Icon(Icons.lock),
-              suffixIcon: IconButton(onPressed: (){
-                setState(() {
-                  _obscureText = !_obscureText;
-                });
-              }, icon: _obscureText ? Icon(Icons.visibility_off) : Icon(Icons.visibility)),
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(30)
-              ),
-              hintText: "Password",
-            ),
-            validator: (v){
-              if(v!.isEmpty){
-                return "Password could not be blank.";
-              }
-              return null;
-            },
-          )
-      );
-
-      final registerButton = Padding(padding: EdgeInsets.only(left: 8, right: 8, bottom: 16),
-        child: SizedBox(
-          height: 50,
-          width: MediaQuery.of(context).size.width,
-          child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: Color(0xFF3051A0)
-              ),
-              onPressed: _onRegisterSubmitHandler
-              , child: Text("ចុះឈ្មោះ", style: TextStyle(color: Colors.white),)),
-        ),);
-
-      final forgetPassword = Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          TextButton(onPressed: (){
-
-          }, child: Text("ភ្លេចលេខសង្ងាត់"))
-        ],
-      );
-
-      final noAccount = Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text("មានគណនី?"),
-          TextButton(onPressed: (){
-            final route = MaterialPageRoute(builder: (BuildContext context) => LoginScreen());
-            Navigator.push(context, route);
-          }, child: Text("ចូលប្រើ", style: TextStyle(fontWeight: FontWeight.bold),))
-        ],
-      );
-
-      final orLineWidget = Row(
-        children: [
-          Expanded(child: Divider(thickness: 2,)),
-          Text("ឬក៏"),
-          Expanded(child: Divider(thickness: 2,)),
-        ],
-      );
-
-      final socialWidget = Padding(
-        padding: EdgeInsets.only(top: 16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.facebook, color: Colors.blue,size: 40,),
-            SizedBox(width: 8,),
-            Icon(Icons.mail_outlined, color: Colors.red,size: 40,)
-          ],
-        ),);
-
-      final loginForm = Form(
-        key: _keyForm,
-        child: Column(
-          children: [
-            fullNameTextField,
-            usernameTextField,
-            passwordTextField,
-            forgetPassword
-          ],
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: Colors.lightBlue,
+          content: Text(
+            'ចុះឈ្មោះបានជោគជ័យ។ Account នឹងបង្ហាញក្នុង Firebase Authentication។',
+          ),
         ),
       );
+      Get.off(() => const MainScreen());
+    } on AuthException catch (error) {
+      _showError(error.message);
+    } catch (_) {
+      _showError('មានបញ្ហាមួយបានកើតឡើង។ សូមព្យាយាមម្ដងទៀត។');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
-      final _skipButton = TextButton(onPressed: (){
-        final route = MaterialPageRoute(builder: (BuildContext context) => MainScreen());
-        Navigator.pushReplacement(context, route);
-      }, child: Text("រំលង", style: TextStyle(color: Colors.blue),));
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(backgroundColor: Colors.red, content: Text(message)),
+    );
+  }
 
-      return Scaffold(
-        body: SafeArea(
+  @override
+  void dispose() {
+    fullNameController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final customLogo = SizedBox(
+      height: MediaQuery.of(context).size.height * 0.2,
+      child: app_logo.logo,
+    );
+
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(8),
+          child: Form(
+            key: _keyForm,
             child: Column(
               children: [
                 customLogo,
-                loginForm,
-                registerButton,
-                noAccount,
-                orLineWidget,
-                socialWidget,
-                SizedBox(height: 40,),
-                _skipButton
+                _RegisterField(
+                  controller: fullNameController,
+                  icon: Icons.account_circle,
+                  hintText: 'ឈ្មោះពេញ',
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'សូមបញ្ចូលឈ្មោះពេញ';
+                    }
+                    return null;
+                  },
+                ),
+                _RegisterField(
+                  controller: emailController,
+                  icon: Icons.mail,
+                  hintText: 'អ៊ីមែល',
+                  keyboardType: TextInputType.emailAddress,
+                  onChanged: _onEmailChangeHandler,
+                  suffixIcon: Icon(
+                    Icons.check_circle,
+                    color: _isEmailValid ? Colors.green : null,
+                  ),
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+                    if (email.isEmpty) {
+                      return 'សូមបញ្ចូលអ៊ីមែល';
+                    }
+                    if (!email.contains('@') || !email.contains('.')) {
+                      return 'សូមបញ្ចូលអ៊ីមែលឲ្យបានត្រឹមត្រូវ';
+                    }
+                    return null;
+                  },
+                ),
+                _RegisterField(
+                  controller: passwordController,
+                  icon: Icons.lock,
+                  hintText: 'លេខសម្ងាត់',
+                  obscureText: _obscureText,
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() {
+                        _obscureText = !_obscureText;
+                      });
+                    },
+                    icon: Icon(
+                      _obscureText ? Icons.visibility_off : Icons.visibility,
+                    ),
+                  ),
+                  validator: (value) {
+                    final password = value?.trim() ?? '';
+                    if (password.isEmpty) {
+                      return 'សូមបញ្ចូលលេខសម្ងាត់';
+                    }
+                    if (password.length < 6) {
+                      return 'Password ត្រូវមានយ៉ាងហោចណាស់ 6 តួអក្សរ';
+                    }
+                    return null;
+                  },
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () {},
+                    child: const Text('ភ្លេចលេខសម្ងាត់'),
+                  ),
+                ),
+                SizedBox(
+                  height: 50,
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF3051A0),
+                    ),
+                    onPressed: _isLoading ? null : _onRegisterSubmitHandler,
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'ចុះឈ្មោះ',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('មានគណនី?'),
+                    TextButton(
+                      onPressed: () {
+                        Get.to(() => const LoginScreen());
+                      },
+                      child: const Text(
+                        'ចូលប្រើ',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+                const Row(
+                  children: [
+                    Expanded(child: Divider(thickness: 2)),
+                    Text('ឬ'),
+                    Expanded(child: Divider(thickness: 2)),
+                  ],
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.facebook, color: Colors.blue, size: 40),
+                      SizedBox(width: 8),
+                      Icon(Icons.mail_outlined, color: Colors.red, size: 40),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 40),
+                TextButton(
+                  onPressed: () {
+                    Get.off(() => const MainScreen());
+                  },
+                  child: const Text(
+                    'រំលង',
+                    style: TextStyle(color: Colors.blue),
+                  ),
+                ),
               ],
-            )),
-      );
-    }
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RegisterField extends StatelessWidget {
+  const _RegisterField({
+    required this.controller,
+    required this.icon,
+    required this.hintText,
+    required this.validator,
+    this.keyboardType,
+    this.obscureText = false,
+    this.onChanged,
+    this.suffixIcon,
+  });
+
+  final TextEditingController controller;
+  final IconData icon;
+  final String hintText;
+  final TextInputType? keyboardType;
+  final bool obscureText;
+  final ValueChanged<String>? onChanged;
+  final Widget? suffixIcon;
+  final String? Function(String?) validator;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        obscureText: obscureText,
+        onChanged: onChanged,
+        decoration: InputDecoration(
+          prefixIcon: Icon(icon),
+          suffixIcon: suffixIcon,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(30)),
+          hintText: hintText,
+        ),
+        validator: validator,
+      ),
+    );
+  }
 }

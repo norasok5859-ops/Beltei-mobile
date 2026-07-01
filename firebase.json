@@ -1,0 +1,36 @@
+{
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "beltei-mobile-project",
+          "appId": "1:540037639621:android:dc92a77774162960d66fac",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "beltei-mobile-project",
+          "configurations": {
+            "android": "1:540037639621:android:dc92a77774162960d66fac",
+            "web": "1:540037639621:web:59b6ad76f9f38203d66fac"
+          }
+        }
+      }
+    }
+  }
+}

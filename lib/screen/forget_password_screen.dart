@@ -11,11 +11,12 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(title: const Text('ភ្លេចលេខសម្ងាត់')),
+      body: const SafeArea(
+        child: Center(
+          child: Text("សូមបញ្ចូលអ៊ីមែលរបស់អ្នក ដើម្បីកំណត់លេខសម្ងាត់ឡើងវិញ។"),
+        ),
       ),
-      body: SafeArea(child: Center(
-        child: Text("Forget Password"),
-      )),
     );
   }
 }

@@ -33,6 +33,12 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Local tooling/cache artifacts
+.codex-run/
+.firebase/
+.tools/
+devtools_options.yaml
+
 # Symbolication related
 app.*.symbols
 

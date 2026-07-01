@@ -1,62 +1,107 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:mad/controllers/cart_controller.dart';
+import 'package:mad/controllers/main_controller.dart';
 import 'package:mad/screen/account_screen.dart';
 import 'package:mad/screen/cart_screen.dart';
 import 'package:mad/screen/favorite_screen.dart';
 import 'package:mad/screen/home_screen.dart';
-import 'package:mad/widgets/app_color.dart' as appColor;
 
-class MainScreen extends StatefulWidget {
+class MainScreen extends StatelessWidget {
   const MainScreen({super.key});
 
-  @override
-  State<MainScreen> createState() => _MainScreenState();
-}
-
-class _MainScreenState extends State<MainScreen> {
-
-  int _currentIndex = 0;
-
-  List<Widget> screenList = [
+  static final List<Widget> screenList = [
     HomeScreen(),
     FavoriteScreen(),
     CartScreen(),
-    AccountScreen()
+    AccountScreen(),
   ];
-
-  void _onTabClick(int currentIndex){
-    setState(() {
-      _currentIndex = currentIndex;
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
+    final controller = Get.put(MainController());
+    final cartController = Get.isRegistered<CartController>()
+        ? Get.find<CartController>()
+        : Get.put(CartController(), permanent: true);
 
-    List<BottomNavigationBarItem> bottomNavItems = [
-      BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home', backgroundColor: appColor.app_background),
-      BottomNavigationBarItem(icon: Icon(Icons.favorite), label: 'Favorite', backgroundColor: appColor.app_background),
-      BottomNavigationBarItem(icon: Icon(Icons.shopping_cart), label: 'Cart', backgroundColor: appColor.app_background),
-      BottomNavigationBarItem(icon: Icon(Icons.account_circle), label: 'Account', backgroundColor: appColor.app_background),
-    ];
+    return Obx(() {
+      final cartCount = cartController.totalItems;
+      final bottomNavItems = [
+        const BottomNavigationBarItem(
+          icon: Icon(Icons.home_rounded),
+          label: 'ដើម',
+        ),
+        const BottomNavigationBarItem(
+          icon: Icon(Icons.favorite_border_rounded),
+          activeIcon: Icon(Icons.favorite_rounded),
+          label: 'ចូលចិត្ត',
+        ),
+        BottomNavigationBarItem(
+          icon: _CartNavIcon(
+            icon: Icons.shopping_bag_outlined,
+            count: cartCount,
+          ),
+          activeIcon: _CartNavIcon(
+            icon: Icons.shopping_bag_rounded,
+            count: cartCount,
+            isActive: true,
+          ),
+          label: 'កន្ត្រក',
+        ),
+        const BottomNavigationBarItem(
+          icon: Icon(Icons.person_outline_rounded),
+          activeIcon: Icon(Icons.person_rounded),
+          label: 'គណនី',
+        ),
+      ];
 
-    final bottomNavBar = BottomNavigationBar(
-      fixedColor: Colors.pinkAccent,
-      type: BottomNavigationBarType.shifting,
-      backgroundColor: appColor.app_background,
-      items: bottomNavItems,
-      currentIndex: _currentIndex,
-      onTap: _onTabClick,
-      selectedFontSize: 15,
-      unselectedFontSize: 13,
-      showSelectedLabels: true,
-      showUnselectedLabels: true,
-    );
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: IndexedStack(
+          index: controller.currentIndex.value,
+          children: screenList,
+        ),
+        bottomNavigationBar: BottomNavigationBar(
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: Colors.white,
+          items: bottomNavItems,
+          currentIndex: controller.currentIndex.value,
+          onTap: controller.changeTab,
+          selectedFontSize: 13,
+          unselectedFontSize: 12,
+          selectedItemColor: const Color(0xFFE84F5F),
+          unselectedItemColor: const Color(0xFF333333),
+          showSelectedLabels: true,
+          showUnselectedLabels: true,
+          elevation: 10,
+        ),
+      );
+    });
+  }
+}
 
-    return Scaffold(
-      body: SafeArea(
-          child: screenList.elementAt(_currentIndex)
-      ),
-      bottomNavigationBar: bottomNavBar,
+class _CartNavIcon extends StatelessWidget {
+  const _CartNavIcon({
+    required this.icon,
+    required this.count,
+    this.isActive = false,
+  });
+
+  final IconData icon;
+  final int count;
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    final displayCount = count > 99 ? '99+' : '$count';
+
+    return Badge(
+      isLabelVisible: count > 0,
+      label: Text(displayCount),
+      backgroundColor: const Color(0xFFE84F5F),
+      textColor: Colors.white,
+      textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
+      child: Icon(icon, size: isActive ? 25 : 24),
     );
   }
 }
